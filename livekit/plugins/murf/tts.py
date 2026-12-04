@@ -137,7 +137,8 @@ class TTS(tts.TTS):
 
         super().__init__(
             capabilities=tts.TTSCapabilities(
-                streaming=streaming, aligned_transcript=send_ts and not discard_ts
+                streaming=streaming,
+                aligned_transcript=streaming and send_ts and not discard_ts,
             ),
             sample_rate=sample_rate,
             num_channels=1,
@@ -259,7 +260,9 @@ class TTS(tts.TTS):
             )
             self._opts.word_timestamps = send_ts
             self._opts.discard_word_timestamps = discard_ts
-            self._capabilities.aligned_transcript = send_ts and not discard_ts
+            self._capabilities.aligned_transcript = (
+                self._streaming and send_ts and not discard_ts
+            )
         if is_given(voice):
             self._opts.voice = voice
         if is_given(style):
