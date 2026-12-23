@@ -7,7 +7,7 @@
 
 > **Note**: This integration is maintained by Murf AI.
 
-Use this package for both speech and transcription. `murf.TTS` follows the same Murf requests as [LiveKit's Murf TTS plugin](https://docs.livekit.io/agents/models/tts/murf/): Falcon by default, `api-key` header, and the same voice, style, speed, pitch, and locale fields. Do not install `livekit-plugins-murf` in the same environment. Both packages provide `livekit.plugins.murf`, and the later install replaces the other.
+Use this package for both speech and transcription. `murf.TTS` follows the same Murf requests as [LiveKit's Murf TTS plugin](https://docs.livekit.io/agents/models/tts/murf/): Falcon by default, `api-key` header, and the same voice, style, speed, pitch, and locale fields. It also adds `volume`. Do not install `livekit-plugins-murf` in the same environment. Both packages provide `livekit.plugins.murf`, and the later install replaces the other.
 
 ## Installation
 
@@ -149,8 +149,9 @@ tts = murf.TTS(
 - **`locale`** (optional) — Locale for synthesis, for example `en-US` or `hi-IN`. When omitted, the locale is inferred from the voice.
 - **`speed`** (optional) — Speech speed. Positive values are faster and negative values are slower. Valid range: `-50` to `50`.
 - **`pitch`** (optional) — Speech pitch. Positive values are higher and negative values are lower. Valid range: `-50` to `50`.
+- **`volume`** (optional) — Loudness relative to the model's default output. Positive values are louder and negative values are quieter. Valid range: `-50` to `50`. Falcon only.
 
-`sample_rate` defaults to `24000` and `encoding` defaults to `pcm`. The API key is read from `MURF_API_KEY` when `api_key` is omitted. `update_options()` changes `locale`, `voice`, `style`, `speed`, and `pitch` for later audio.
+`sample_rate` defaults to `24000` and `encoding` defaults to `pcm`. The API key is read from `MURF_API_KEY` when `api_key` is omitted. `update_options()` changes `locale`, `voice`, `style`, `speed`, `pitch`, and `volume` for later audio.
 
 ## Pre-requisites
 

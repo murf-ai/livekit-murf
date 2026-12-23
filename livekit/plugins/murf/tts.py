@@ -45,6 +45,7 @@ class _TTSOptions:
     style: str | None
     speed: int | None
     pitch: int | None
+    volume: int | None
     sample_rate: int
     encoding: TTSEncoding
     base_url: str
@@ -70,6 +71,7 @@ class TTS(tts.TTS):
         style: TTSStyles | str | None = None,
         speed: int | None = None,
         pitch: int | None = None,
+        volume: int | None = None,
         sample_rate: int = 24000,
         encoding: TTSEncoding = "pcm",
         base_url: str = "https://global.api.murf.ai",
@@ -94,6 +96,7 @@ class TTS(tts.TTS):
             style (TTSStyles | str | None, optional): The voice style to apply (e.g., "Conversation"). Can be None for default style.
             speed (int | None, optional): The speech speed control. Higher values = faster speech. None for default speed.
             pitch (int | None, optional): The speech pitch control. Higher values = higher pitch. None for default pitch.
+            volume (int | None, optional): Loudness relative to the model's default output. Positive values are louder, negative values are quieter. Valid range: -50 to 50. Falcon only. None for default volume.
             sample_rate (int, optional): The audio sample rate in Hz. Defaults to 24000.
             encoding (str, optional): The audio encoding format. Defaults to "pcm".
             http_session (aiohttp.ClientSession | None, optional): An existing aiohttp ClientSession to use. If not provided, a new session will be created.
@@ -126,6 +129,7 @@ class TTS(tts.TTS):
             style=style or TTSDefaultVoiceStyle,
             speed=speed,
             pitch=pitch,
+            volume=volume,
             sample_rate=sample_rate,
             encoding=encoding,
             base_url=base_url,
@@ -189,12 +193,13 @@ class TTS(tts.TTS):
         style: NotGivenOr[str | None] = NOT_GIVEN,
         speed: NotGivenOr[int | None] = NOT_GIVEN,
         pitch: NotGivenOr[int | None] = NOT_GIVEN,
+        volume: NotGivenOr[int | None] = NOT_GIVEN,
     ) -> None:
         """
         Update the Text-to-Speech (TTS) configuration options.
 
         This method allows updating the TTS settings, including model, locale, voice, style,
-        speed and pitch. If any parameter is not provided, the existing value will be retained.
+        speed, pitch and volume. If any parameter is not provided, the existing value will be retained.
 
         Args:
             locale (str, optional): The locale for synthesis (e.g., "en-US", "en-UK").
@@ -202,6 +207,7 @@ class TTS(tts.TTS):
             style (str | None, optional): The voice style to apply (e.g., "Conversation", "Promo").
             speed (int | None, optional): Controls the speech speed. Positive values increase speed, negative values decrease it. Valid range: -50 to 50.
             pitch (int | None, optional): Controls the speech pitch. Positive values raise pitch, negative values lower it. Valid range: -50 to 50.
+            volume (int | None, optional): Controls loudness relative to the model's default output. Positive values are louder, negative values are quieter. Valid range: -50 to 50. Falcon only.
         """
         if is_given(locale):
             self._opts.locale = locale
@@ -213,6 +219,8 @@ class TTS(tts.TTS):
             self._opts.speed = speed
         if is_given(pitch):
             self._opts.pitch = pitch
+        if is_given(volume):
+            self._opts.volume = volume
 
     def synthesize(
         self, text: str, *, conn_options: APIConnectOptions = DEFAULT_API_CONNECT_OPTIONS
@@ -258,21 +266,25 @@ class ChunkedStream(tts.ChunkedStream):
                 self._opts.base_url,
             )
 
+        payload: dict[str, Any] = {
+            "text": self._input_text,
+            "model": self._opts.model,
+            "multiNativeLocale": self._opts.locale,
+            "voice_id": self._opts.voice,
+            "style": self._opts.style,
+            "rate": self._opts.speed,
+            "pitch": self._opts.pitch,
+            "format": self._opts.encoding,
+            "sample_rate": self._opts.sample_rate,
+        }
+        if self._opts.volume is not None:
+            payload["volumeOffset"] = self._opts.volume
+
         try:
             async with self._tts._ensure_session().post(
                 self._opts.get_http_url("/v1/speech/stream"),
                 headers={API_AUTH_HEADER: self._opts.api_key},
-                json={
-                    "text": self._input_text,
-                    "model": self._opts.model,
-                    "multiNativeLocale": self._opts.locale,
-                    "voice_id": self._opts.voice,
-                    "style": self._opts.style,
-                    "rate": self._opts.speed,
-                    "pitch": self._opts.pitch,
-                    "format": self._opts.encoding,
-                    "sample_rate": self._opts.sample_rate,
-                },
+                json=payload,
                 timeout=aiohttp.ClientTimeout(total=30, sock_connect=self._conn_options.timeout),
             ) as resp:
                 resp.raise_for_status()
@@ -462,6 +474,9 @@ def _to_murf_websocket_pkt(opts: _TTSOptions) -> dict[str, Any]:
 
     if opts.pitch:
         voice_config["pitch"] = opts.pitch
+
+    if opts.volume is not None:
+        voice_config["volume_offset"] = opts.volume
 
     if opts.locale:
         voice_config["multi_native_locale"] = opts.locale
